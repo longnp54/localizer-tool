@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+install/
+log/
+# maps are not part of this repository: everybody builds their own (docs/02_mapping.md)
+*.pgm
+*.posegraph
+*.data
+maps/
