@@ -1,8 +1,8 @@
-"""Map side of the localizer, numpy only (no scipy on the robot): read a map_server map, build the wall
+"""Map side of the localizer, numpy only (the Pi has no scipy): read a map_server map, build the wall
 field once (exact Euclidean distance transform, Felzenszwalb-Huttenlocher 1D passes, with the nearest
 wall cell of every cell), score a scan against it and refine a pose by point-to-point ICP.
 
-Walls = occupied cells touching free space. Theory: docs/01_theory.md §3-4.
+Walls = occupied cells touching free space; `share` = scan points within 10 cm of a wall. Theory: docs/01_theory.md §3-4.
 """
 import math
 import os
@@ -20,14 +20,12 @@ def read_map(yaml_path):
         for line in f:
             if ':' in line:
                 k, v = line.split(':', 1)
-                meta[k.strip()] = v.split('#')[0].strip().strip('"\'')
+                meta[k.strip()] = v.split('#')[0].strip()
     image = meta['image']
     if not os.path.isabs(image):
         image = os.path.join(os.path.dirname(yaml_path), image)
     pix = read_pgm(image)
     origin = [float(v) for v in meta['origin'].strip('[]').split(',')]
-    if len(origin) > 2 and abs(origin[2]) > 1e-6:
-        raise ValueError(f'{yaml_path}: a map origin with a yaw angle ({origin[2]}) is not supported')
     res = float(meta['resolution'])
     negate = int(meta.get('negate', 0))
     occ_th, free_th = float(meta.get('occupied_thresh', 0.65)), float(meta.get('free_thresh', 0.25))
@@ -165,7 +163,7 @@ def match(field, ranges, angle_min, angle_inc, laser_offset, guess, r_min=0.3, r
     iterations (coarse to fine); the localizer sets f_start = 3 sigma of the EKF prediction, so while
     tracking it starts at f_scale and converges in a few iterations.
 
-    Returns (pose, c, eps, share), c = max(0, 1 - eps/eps_max) at the matched pose (docs/01_theory.md §4.3),
+    Returns (pose, c, eps, share), c = max(0, 1 - eps/eps_max) at the matched pose (TS-AKF README §2.4),
     or (None, 0, nan, 0) with too few points or if the match ran away (> max_shift / max_turn).
     """
     r = np.asarray(ranges, float)[::step]

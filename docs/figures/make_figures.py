@@ -11,9 +11,8 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
 
-from test_global_match import room
+from test_global_match import cast, room
 from tb4_localizer.anchor_ekf import AnchorEKF, compose
-from tb4_localizer.check_map import cast
 from tb4_localizer.global_match import GlobalMatcher
 from tb4_localizer.map_match import WallField, match
 
@@ -31,7 +30,8 @@ FIELD = WallField(CELLS, RES, 0.0, 0.0)
 EXTENT = [0, CELLS.shape[1] * RES, 0, CELLS.shape[0] * RES]
 RNG = np.random.default_rng(3)
 TRUTH = (2.0, 1.5, 0.7)
-SCAN = cast(CELLS, RES, 0.0, 0.0, TRUTH, noise=0.01, rng=RNG)
+SCAN = cast(CELLS, TRUTH)
+SCAN = (SCAN[0] + RNG.normal(0, 0.01, len(SCAN[0])), *SCAN[1:])
 
 
 def points(pose):

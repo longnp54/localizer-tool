@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""Localizer node: odometry + scan-to-map ICP -> anchor EKF -> pose, and the map -> odom transform.
+"""Per-robot localizer, runs ON the robot (Pi): odometry + scan-to-map ICP -> anchor EKF -> pose.
 
-Runs on the robot or on a laptop, in the robot namespace (e.g. /robot1) or without one.
+Launched in the robot namespace (e.g. /robot1).
 
   in   odom (20 Hz), imu (slip-adaptive Q_theta), scan (~8 Hz), tf_static (base -> laser offset),
-       initialpose (optional, sets the pose by hand)
+       initialpose (2D Pose Estimate, optional)
   out  pose            PoseWithCovarianceStamped in map, stamp = odom stamp, every odom sample
-       tf              map -> odom (publish_tf), same stamp
-       localizer/fix   the ICP fix of every scan (for logs)
+       localizer/fix   the ICP fix of every scan (logs / RViz)
        localizer/stats Float64MultiArray [c, eps, share, nis, accepted, gated, skipped, icp_fail]
 
 Start without a pose: branch-and-bound global search on a scan (global_match.py), in a background thread
 so `pose` never stalls; accepted only if unambiguous (no pose > 0.5 m / 30 deg away scores >= `global.rival`
 x the best) and >= `global.min_share` of the scan lies on walls, else the next scan is tried.
 `initial_pose` / `initialpose` override it. After `global.lost_after` scans in a row without an accepted
-fix the search runs again (robot carried away, wrong initialpose).
+fix the search runs again (robot carried away, wrong 2D Pose Estimate).
 Scan ranges get the robot's range_correction before matching.
 """
 import math
@@ -24,7 +23,7 @@ import threading
 import numpy as np
 import rclpy
 import rclpy.executors
-from geometry_msgs.msg import PoseWithCovarianceStamped, TransformStamped
+from geometry_msgs.msg import PoseWithCovarianceStamped
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
@@ -32,7 +31,6 @@ from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Imu, LaserScan
 from std_msgs.msg import Float64MultiArray
 from tf2_msgs.msg import TFMessage
-from tf2_ros import TransformBroadcaster
 
 from tb4_localizer.anchor_ekf import AnchorEKF, compose, wrap
 from tb4_localizer.global_match import GlobalMatcher
@@ -55,8 +53,6 @@ class Localizer(Node):
         p('range_correction', [0.0, 1.0, 0.0])
         p('laser_offset', [-0.04, 0.0, math.pi / 2])   # TB4 standard; replaced by tf_static if seen
         p('base_frame', 'base_link')
-        p('map_frame', 'map')
-        p('publish_tf', True)                          # map -> odom; off if another node publishes it
         p('scan_step', 4)
         p('initial_pose', [0.0])                       # [x, y, yaw] in the map, or [0] = global search
         p('ekf.sigma_xy', 0.05)
@@ -79,10 +75,7 @@ class Localizer(Node):
         self.job, self.result = None, None              # background global search (~1.5 s on the Pi)
         self.rc = [float(v) for v in g('range_correction')]
         self.offset = np.array([float(v) for v in g('laser_offset')])
-        self.offset_from_tf = False
         self.base = g('base_frame')
-        self.map_frame = g('map_frame')
-        self.tf_out = TransformBroadcaster(self) if g('publish_tf') else None
         self.step = int(g('scan_step'))
         self.ekf = AnchorEKF(sigma_xy=g('ekf.sigma_xy'), sigma_th=math.radians(g('ekf.sigma_th_deg')),
                              c_min=g('ekf.c_min'), rate_xy=g('ekf.rate_xy'),
@@ -145,13 +138,6 @@ class Localizer(Node):
         p = self.ekf.pose()
         if p is not None:
             self.pose_pub.publish(self.pose_msg(msg.header.stamp, p, self.ekf.pose_cov()))
-            if self.tf_out is not None:                # the rate-limited anchor IS map -> odom
-                a, m = self.ekf.a_out, TransformStamped()
-                m.header.stamp, m.header.frame_id = msg.header.stamp, self.map_frame
-                m.child_frame_id = msg.header.frame_id
-                m.transform.translation.x, m.transform.translation.y = float(a[0]), float(a[1])
-                m.transform.rotation.z, m.transform.rotation.w = math.sin(a[2] / 2), math.cos(a[2] / 2)
-                self.tf_out.sendTransform(m)
 
     def on_initial(self, msg):
         z = (msg.pose.pose.position.x, msg.pose.pose.position.y, yaw_of(msg.pose.pose.orientation))
@@ -167,10 +153,6 @@ class Localizer(Node):
         if self.result is not None:
             self.apply_global(*self.result)
             self.result = None
-        r = np.asarray(msg.ranges, float)
-        a, b, c = self.rc
-        ok = np.isfinite(r) & (r > 0.0)
-        r[ok] = a + b * r[ok] + c * r[ok] ** 2
         t = stamp_s(msg.header.stamp)
         o = self.ekf.odom_at(t)
         if o is None or (not self.ekf.ready and (self.glob is None or len(self.init_pose) == 3)):
@@ -178,14 +160,10 @@ class Localizer(Node):
         off = self.laser_offset(msg.header.frame_id)
         if off is not None:
             self.offset = off
-            if not self.offset_from_tf:
-                self.offset_from_tf = True
-                self.get_logger().info(f'laser offset from tf_static: ({off[0]:.3f}, {off[1]:.3f}, '
-                                       f'{math.degrees(off[2]):.1f} deg)')
-        elif not self.offset_from_tf:
-            self.get_logger().warn(f'no tf_static {self.base} -> {msg.header.frame_id} yet: using the '
-                                   f'laser_offset parameter {self.offset.tolist()}',
-                                   throttle_duration_sec=10.0)
+        a, b, c = self.rc
+        r = np.asarray(msg.ranges, float)
+        ok = np.isfinite(r) & (r > 0.0)
+        r[ok] = a + b * r[ok] + c * r[ok] ** 2
         if not self.ekf.ready:
             self.global_fix(t, r, msg, 'start')
             return
@@ -234,7 +212,7 @@ class Localizer(Node):
                 f'({p[0]:.3f}, {p[1]:.3f}, {math.degrees(p[2]):.1f} deg) on-wall {g["share"] * 100:.0f}% '
                 f'score {g["score"]:.3f} rival {g["score2"]:.3f}'))
         if p is None or g['share'] < self.min_share or np.isfinite(g['score2']):
-            self.get_logger().warn(text + ' -> refused (ambiguous or poor), next scan / initialpose')
+            self.get_logger().warn(text + ' -> refused (ambiguous or poor), next scan / 2D Pose Estimate')
             return
         if self.ekf.ready:
             o = self.ekf.odom_at(t)
@@ -254,7 +232,7 @@ class Localizer(Node):
     def pose_msg(self, stamp, p, cov3):
         m = PoseWithCovarianceStamped()
         m.header.stamp = stamp
-        m.header.frame_id = self.map_frame
+        m.header.frame_id = 'map'
         m.pose.pose.position.x, m.pose.pose.position.y = float(p[0]), float(p[1])
         m.pose.pose.orientation.z, m.pose.pose.orientation.w = math.sin(p[2] / 2), math.cos(p[2] / 2)
         cov = [0.0] * 36

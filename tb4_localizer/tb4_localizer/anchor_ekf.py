@@ -1,11 +1,11 @@
 """Anchor EKF: one robot's pose from wheel odometry + delayed scan-to-map fixes. Pure numpy, no ROS
-(localizer_node.py wraps it, test/ checks it). Theory: docs/01_theory.md §5.
+(localizer_node.py wraps it, test/ checks it).
 
-Based on the TS-AKF of github.com/longnp54/turtlebot4_gazebo:
+Follows TS-AKF (github longnp54/turtlebot4_gazebo, README §2-3); theory: docs/01_theory.md §5:
   * event driven on the hardware timestamps (dt = t_k - t_{k-1});
   * odometry = control input, Q = dt Q_base + a part per metre driven (~2-3 %, ~0.2 deg/m on the robots);
-  * Q_theta adapts to wheel slip from the odometry/gyro yaw-rate gap;
-  * fix noise R = sigma^2 / c^2 with the scan-to-map confidence c, skipped below c_min; NIS gate.
+  * Q_theta adapts to wheel slip from the odometry/gyro yaw-rate gap (§2.8);
+  * fix noise R = sigma^2 / c^2 with the scan-to-map confidence c, skipped below c_min (§2.4); NIS (§2.7).
 For the real robot:
   * state = anchor a (pose of the odom origin in the map), robot pose p = a (+) o; a fix is fused at its
     scan time with odometry interpolated there (scans arrive 0.1-0.5 s late);
@@ -51,10 +51,10 @@ class AnchorEKF:
                  slip_window=30, slip_alpha=0.15,
                  sigma_xy=0.05, sigma_th=math.radians(1.5), c_min=0.3, gate=11.34,
                  rate_xy=0.02, rate_th=math.radians(0.5), history=3.0):
-        self.q_base = (q_base_xy, q_base_th)       # per second
+        self.q_base = (q_base_xy, q_base_th)       # per second (README Q_base)
         self.q_m = (q_xy_m, q_th_m)                # per metre driven
         self.q_th_nom = q_base_th
-        self.q_th = q_base_th                      # adapted by gyro_gap
+        self.q_th = q_base_th                      # adapted (README §2.8)
         self.slip = deque(maxlen=slip_window)
         self.slip_alpha = slip_alpha
         self.sigma = (sigma_xy, sigma_th)
@@ -74,7 +74,7 @@ class AnchorEKF:
 
     # ---------------------------------------------------------------- inputs
     def gyro_gap(self, omega_odom, omega_imu):
-        """Wheel slip: Q_theta <- (1-alpha) Q_theta + alpha max(mean(dw^2), Q_theta_nom)."""
+        """README §2.8: Q_theta <- (1-alpha) Q_theta + alpha max(mean(dw^2), Q_theta_nom)."""
         self.slip.append((omega_odom - omega_imu) ** 2)
         if len(self.slip) == self.slip.maxlen:
             target = max(float(np.mean(self.slip)), self.q_th_nom)

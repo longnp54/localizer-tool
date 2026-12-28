@@ -1,5 +1,4 @@
 """Global localization from ONE scan, no initial guess: branch-and-bound scan matching.
-Theory: docs/01_theory.md §6.
 
 Method = Hess, Kohler, Rapp, Andor, "Real-Time Loop Closure in 2D LIDAR SLAM", ICRA 2016, §V
 (Cartographer's fast correlative scan matcher; Olson, ICRA 2009, correlative scan matching), numpy only:

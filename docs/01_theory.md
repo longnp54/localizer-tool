@@ -34,7 +34,7 @@ $o$ is measured. If odometry were perfect, $a$ would be constant. Because odomet
 
 1. A slowly changing quantity is easy to filter.
 2. A late scan is easy to use: compare it with the odometry *at the time of the scan*.
-3. $a$ is exactly the ROS transform `map -> odom`, so the result fits the rest of ROS.
+3. $a$ is exactly the ROS transform `map -> odom`, so a program that has $p$ and $o$ can rebuild it: $a = p \oplus o^{-1}$.
 
 ## 3. The map as a distance field
 

@@ -1,20 +1,16 @@
-# Parameters of the localizer node. What each one does and when to change it: docs/04_tuning_troubleshooting.md.
-# map_yaml, range_correction and initial_pose are launch arguments, not set here.
+# tb4_localizer localizer (runs on each robot). Per-robot values (map_yaml, range_correction)
+# come from the launch arguments. Explained in docs/04_tuning_troubleshooting.md.
 /**:
   ros__parameters:
-    base_frame: base_link
-    map_frame: map
-    publish_tf: true        # map -> odom; set false if another node (AMCL, slam_toolbox) publishes it
-    laser_offset: [-0.04, 0.0, 1.5708]   # base -> laser x, y, yaw; only used until tf_static arrives
-    scan_step: 4            # use every 4th beam for ICP
+    scan_step: 4            # use every 4th beam (~270 of 1080) for ICP
     ekf:
-      sigma_xy: 0.05        # m, noise of a lidar fix at confidence c = 1 (R = sigma^2 / c^2)
+      sigma_xy: 0.05        # m, lidar fix noise at confidence c = 1 (R = sigma^2 / c^2, TS-AKF §2.4)
       sigma_th_deg: 1.5
       c_min: 0.3            # skip fixes below this scan-to-map confidence
-      rate_xy: 0.02         # m/s, max correction speed of the published pose (a controller sees no jumps)
+      rate_xy: 0.02         # m/s, max correction speed of the published pose (controller sees no jumps)
       rate_th_deg: 0.5      # deg/s
-    global:                 # branch-and-bound global localization
-      enable: true          # start without a pose: find it from the scan; search again when lost
-      min_share: 0.7        # accept only if >= 70 % of the scan lies within 10 cm of a wall
-      rival: 0.8            # ... and no pose > 0.5 m / 30 deg away scores >= 0.8 x the best
+    global:                 # branch-and-bound global localization (global_match.py, Hess et al. ICRA 2016)
+      enable: true          # start without a pose: find it from the scan; re-run when lost
+      min_share: 0.7        # accept only if >= 70 % of the scan lies within 10 cm of a wall (bag: correct >= 77 %)
+      rival: 0.8            # ... and no pose > 0.5 m / 30 deg away scores >= 0.8 x the best (proven by the search)
       lost_after: 16        # scans in a row (~2 s) without an accepted fix -> search again

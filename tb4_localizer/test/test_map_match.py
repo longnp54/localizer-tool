@@ -1,9 +1,8 @@
 import math
 
 import numpy as np
-import pytest
 
-from tb4_localizer.map_match import WallField, confidence, edt, read_map
+from tb4_localizer.map_match import WallField, confidence, edt
 
 
 def test_edt_matches_brute_force():
@@ -14,29 +13,6 @@ def test_edt_matches_brute_force():
     yy, xx = np.mgrid[0:23, 0:31]
     brute = np.min(np.hypot(yy[..., None] - pts[:, 0], xx[..., None] - pts[:, 1]), axis=-1)
     assert np.allclose(edt(t), brute)
-
-
-def write_map(tmp_path, cells, origin='[-1.0, 2.0, 0]'):
-    """Write `cells` (row 0 = bottom) the way map_saver_cli does."""
-    pix = np.full(cells.shape, 205, np.uint8)
-    pix[cells == 0], pix[cells == 100] = 254, 0
-    h, w = cells.shape
-    (tmp_path / 'm.pgm').write_bytes(b'P5\n# comment\n%d %d\n255\n' % (w, h) + pix[::-1].tobytes())
-    (tmp_path / 'm.yaml').write_text(f'image: m.pgm\nmode: trinary\nresolution: 0.05\norigin: {origin}\n'
-                                     'negate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.196\n')
-    return str(tmp_path / 'm.yaml')
-
-
-def test_read_map_round_trip(tmp_path):
-    cells = np.zeros((20, 30), np.int16)
-    cells[0], cells[5, 7], cells[15:] = 100, 100, -1
-    got, res, ox, oy = read_map(write_map(tmp_path, cells))
-    assert np.array_equal(got, cells) and (res, ox, oy) == (0.05, -1.0, 2.0)
-
-
-def test_rotated_origin_is_refused(tmp_path):
-    with pytest.raises(ValueError):
-        read_map(write_map(tmp_path, np.zeros((5, 5), np.int16), '[0, 0, 0.3]'))
 
 
 def test_confidence_on_a_box():

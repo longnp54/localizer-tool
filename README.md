@@ -21,7 +21,6 @@ flowchart LR
   imu[/imu, optional/] -- wheel slip --> E
   E -- predicted pose --> I
   E --> P[/pose/]
-  E --> T[/tf: map to odom/]
 ```
 
 ## Start here
@@ -29,7 +28,7 @@ flowchart LR
 | Step | Read | You get |
 |---|---|---|
 | 1 | [docs/01_theory.md](docs/01_theory.md) | how it works, with the equations and where each one is in the code |
-| 2 | [docs/02_mapping.md](docs/02_mapping.md) | **your own map**: scan it, measure it, check it |
+| 2 | [docs/02_mapping.md](docs/02_mapping.md) | **your own map**: scan it, measure it |
 | 3 | [docs/03_setup.md](docs/03_setup.md) | install, first run, run as a service on the robot |
 | 4 | [docs/04_tuning_troubleshooting.md](docs/04_tuning_troubleshooting.md) | reading the log, parameters, common problems |
 
@@ -46,15 +45,16 @@ git clone https://github.com/longnp54/localizer-tool.git
 cd ~/localizer_ws && source /opt/ros/jazzy/setup.bash
 colcon build --packages-select tb4_localizer && source install/setup.bash
 
-ros2 run tb4_localizer check_map ~/maps/my_room.yaml          # is the map usable? (no robot needed)
 ros2 launch tb4_localizer localizer.launch.py map_yaml:=$HOME/maps/my_room.yaml namespace:=robot1
 ```
 
-Leave out `namespace:=robot1` if your topics are `/odom` and `/scan`. It works when the log says
+To install it as a service on the robot: `deploy/deploy_localizer.sh` ([docs/03_setup.md](docs/03_setup.md)).
+
+It works when the log says
 `global search (start, ...) ... -> accepted`; then read the pose from the topic `/robot1/pose`.
 
 This repository contains only the localizer. What you use to view the map, drive the robot or plan paths is your choice:
-everything that reads `pose` or the `map -> odom` transform works.
+everything that reads `pose` works.
 
 ## What is in the folder
 
@@ -66,11 +66,10 @@ tb4_localizer/             the ROS 2 package
     global_match.py        branch-and-bound global search                         (no ROS)
     anchor_ekf.py          the filter                                             (no ROS)
     localizer_node.py      the ROS node that connects the three
-    check_map.py           test a map without a robot
   config/localizer.yaml    parameters
   launch/                  start it by hand
-  systemd/                 the service that starts it at boot
   test/
+deploy/                    deploy script and the service that starts it at boot
 ```
 
 Run the tests without a robot: `cd tb4_localizer && python3 -m pytest test`

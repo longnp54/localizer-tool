@@ -1,0 +1,34 @@
+[Unit]
+# Per-robot localizer of tb4_localizer (odometry + scan-to-map EKF -> /<ns>/pose).
+# Installed and configured by deploy_localizer.sh; settings in /home/ubuntu/tb4_localizer.env.
+Description=TurtleBot 4 localizer (EKF + global scan matching)
+After=network-online.target turtlebot4.service zenoh-bridge.service
+Wants=zenoh-bridge.service
+
+[Service]
+Type=simple
+User=ubuntu
+EnvironmentFile=/home/ubuntu/tb4_localizer.env
+# zenoh-bridge-ros2dds 1.9.0 keeps one DDS reader for EVERY publisher it has ever seen on a topic, so
+# each localizer restart added one more copy of /<ns>/pose on the laptop. A fresh
+# bridge forgets the old ones: restart it every time the localizer starts (async, ~3 s of no Zenoh).
+# ("-" = robots without a Zenoh bridge just skip this.)
+ExecStartPre=-+/bin/systemctl restart --no-block zenoh-bridge.service
+# The Pi's colcon lacks colcon-ros (plain python package): add the install prefix by hand.
+# ($$ = a literal $ for bash: systemd would otherwise expand the variables itself.)
+ExecStart=/bin/bash -c 'source /etc/turtlebot4/setup.bash && source $$HOME/localizer_ws/install/local_setup.bash && \
+  export AMENT_PREFIX_PATH=$$HOME/localizer_ws/install/tb4_localizer:$$AMENT_PREFIX_PATH && cd $$HOME && \
+  exec ros2 launch tb4_localizer localizer.launch.py namespace:=$$NS \
+    map_yaml:=$$HOME/localizer_map/$$MAP range_correction:="$$RC" initial_pose:="$$INIT"'
+Environment=HOME=/home/ubuntu
+StandardOutput=append:/home/ubuntu/tb4_localizer.log
+StandardError=append:/home/ubuntu/tb4_localizer.log
+# systemd stops the whole process group with SIGTERM (a background `ros2 launch` ignores SIGINT,
+# which is why `pkill -INT` left old localizers running next to the new one).
+KillMode=control-group
+TimeoutStopSec=10
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

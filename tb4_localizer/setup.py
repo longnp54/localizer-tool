@@ -12,8 +12,7 @@ setup(
     ],
     install_requires=['setuptools'], tests_require=['pytest'], zip_safe=True,
     maintainer='TurtleBot user', maintainer_email='user@example.com',
-    description='2D lidar localizer: odometry + scan-to-map ICP + anchor EKF -> pose, map -> odom',
+    description='On-robot localizer: odometry + scan-to-map ICP + anchor EKF -> /<ns>/pose',
     license='Apache-2.0',
-    entry_points={'console_scripts': ['localizer = tb4_localizer.localizer_node:main',
-                                      'check_map = tb4_localizer.check_map:main']},
+    entry_points={'console_scripts': ['localizer = tb4_localizer.localizer_node:main']},
 )

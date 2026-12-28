@@ -1,6 +1,6 @@
 # 3. Install and run
 
-Before you start: your map passed `check_map` ([02_mapping.md](02_mapping.md)).
+Before you start: your map passed the measurements ([02_mapping.md](02_mapping.md)).
 
 ## 1. What the robot must publish
 
@@ -33,8 +33,7 @@ cd src/localizer-tool/tb4_localizer && python3 -m pytest test      # all tests m
 
 ## 3. First run, on your laptop
 
-Undock the robot first: on a TurtleBot 4 the lidar stops while it is docked. Stop SLAM, AMCL and Nav2 localization,
-because only one program may publish `map -> odom`.
+Undock the robot first: on a TurtleBot 4 the lidar stops while it is docked.
 
 ```bash
 ros2 launch tb4_localizer localizer.launch.py map_yaml:=$HOME/maps/my_room.yaml namespace:=robot1
@@ -52,7 +51,7 @@ Launch arguments:
 | Argument | Default | Meaning |
 |---|---|---|
 | `map_yaml` | required | your map |
-| `namespace` | empty | robot namespace |
+| `namespace` | required | robot namespace, for example `robot1` |
 | `range_correction` | `[0.0, 1.0, 0.0]` | lidar correction `[a, b, c]` from [02_mapping.md](02_mapping.md), section 1 |
 | `initial_pose` | `[]` | `[x, y, yaw]` in m and rad; empty means search |
 | `params` | `config/localizer.yaml` | your own copy of the parameter file |
@@ -83,55 +82,41 @@ Do this once for every new map. A log full of good numbers is not a proof.
 
 ## 5. Run it on the robot, as a service
 
-On the robot, the pose does not depend on the Wi-Fi. Do section 3 first. Example for a TurtleBot 4 with user `ubuntu`;
-replace `ROBOT_IP`:
+This is the normal way to use it: the pose does not depend on the Wi-Fi, and the service starts at boot, restarts after a
+crash and finds the robot on the map by itself. The script is written for a TurtleBot 4 with user `ubuntu`.
+
+Do section 3 first, stop the copy on the laptop, then (replace `ROBOT_IP`):
 
 ```bash
-# on the laptop: copy the package and YOUR map
-ssh ubuntu@ROBOT_IP 'mkdir -p ~/localizer_ws/src ~/maps'
-rsync -a --exclude __pycache__ --exclude .pytest_cache \
-      ~/localizer_ws/src/localizer-tool/tb4_localizer ubuntu@ROBOT_IP:localizer_ws/src/
-rsync -a ~/maps/my_room.yaml ~/maps/my_room.pgm ubuntu@ROBOT_IP:maps/
+ssh-copy-id ubuntu@ROBOT_IP            # once, so that the script can log in without a password
+cd ~/localizer_ws/src/localizer-tool/deploy
+./deploy_localizer.sh --install ROBOT_IP /robot1 ~/maps/my_room.yaml      # first time, asks the sudo password
+./deploy_localizer.sh ROBOT_IP /robot1 ~/maps/my_room.yaml                # later: new code or a new map
 ```
+
+With a lidar correction and a known starting pose (x, y in m, yaw in rad):
 
 ```bash
-# on the robot (ssh ubuntu@ROBOT_IP)
-cd ~/localizer_ws && source /etc/turtlebot4/setup.bash
-colcon build --packages-select tb4_localizer && source install/local_setup.bash
-export AMENT_PREFIX_PATH=$HOME/localizer_ws/install/tb4_localizer:$AMENT_PREFIX_PATH   # see the note
-ros2 launch tb4_localizer localizer.launch.py map_yaml:=$HOME/maps/my_room.yaml namespace:=robot1
+RC="[0.0, 0.9943, -0.0043]" ./deploy_localizer.sh ROBOT_IP /robot1 ~/maps/my_room.yaml 2.4 1.9 -1.53
 ```
 
-Note: `colcon` on the robot may be installed without its ROS extension. Then `ros2 launch` says
-`package 'tb4_localizer' not found`; the `export` line fixes that and does no harm otherwise.
+The script copies the package and **your** map to the robot, builds there, writes the settings and starts the service. At
+the end it must say `localizer processes: 1`.
 
-Do not run a second copy on the laptop at the same time.
+| On the robot | |
+|---|---|
+| `~/tb4_localizer.log` | the log: `tail -f ~/tb4_localizer.log` |
+| `~/tb4_localizer.env` | settings: namespace, map, range correction |
+| `sudo systemctl restart tb4-localizer` | restart; also `stop`, `start`, `status` |
 
-### Install the service
-
-It starts at boot, restarts after a crash and finds the robot on the map by itself.
-
-```bash
-# on the robot
-cat > ~/localizer.env <<'END'
-NS=robot1
-MAP=/home/ubuntu/maps/my_room.yaml
-RC="[0.0, 1.0, 0.0]"
-END
-sudo cp ~/localizer_ws/src/tb4_localizer/systemd/tb4-localizer.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now tb4-localizer.service
-journalctl -u tb4-localizer -f          # the log
-```
-
-After you change the map, the settings or the code (build again): `sudo systemctl restart tb4-localizer`.
+If the robot uses a Zenoh bridge (`zenoh-bridge.service`), the bridge restarts together with the localizer, which
+interrupts Zenoh on that robot for about 3 s. Without this, the laptop receives `pose` several times.
 
 ## 6. Use the result
 
 | Output | Type | Use |
 |---|---|---|
 | `pose` | `geometry_msgs/PoseWithCovarianceStamped` | the robot in the `map` frame, at the odometry rate and with its time stamp |
-| `tf` | `map -> odom` | everything that uses TF |
 | `localizer/fix` | `geometry_msgs/PoseWithCovarianceStamped` | the raw ICP result of each scan, noisier than `pose` |
 | `localizer/stats` | `std_msgs/Float64MultiArray` | `[c, eps, on-wall share, NIS, accepted, gated, skipped, icp_fail]`, every second |
 
@@ -151,6 +136,9 @@ node = rclpy.create_node('pose_reader')
 node.create_subscription(PoseWithCovarianceStamped, '/robot1/pose', on_pose, 10)
 rclpy.spin(node)
 ```
+
+The localizer does not publish a `map -> odom` transform. If one of your programs needs it, compute it from `pose` and the
+`odom` message with the same time stamp: $a = p \oplus o^{-1}$ ([theory](01_theory.md), section 2).
 
 `pose` is silent until the first position is accepted. Your controller must stop the robot when no fresh pose arrives.
 

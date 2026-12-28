@@ -69,8 +69,6 @@ from 94 % to 65 %, and the localizer refused to start.
 
 ## 3. Scan
 
-The localizer must **not** be running: SLAM and the localizer both publish `map -> odom`.
-
 ```bash
 sudo apt install ros-jazzy-turtlebot4-navigation ros-jazzy-nav2-map-server \
                  ros-jazzy-teleop-twist-keyboard
@@ -137,29 +135,13 @@ People and objects that are gone leave black dots inside the room. Open the `.pg
 (value 254). Do not move walls, rotate, crop or scale the picture: the origin in the `.yaml` would no longer be right.
 Export as PGM and choose **Raw**, not ASCII. Keep a copy of the original.
 
-## 7. Check the map with the tool
+## 7. Will the robot find itself?
 
-```bash
-ros2 run tb4_localizer check_map ~/maps/my_room.yaml
-```
+At start the localizer refuses a place that looks like another one (theory, section 6.4). Look at your map: if you turn
+it by 180 degrees and it looks the same, or if it is a long corridor with plain walls, this will happen. Put one large
+object in the room, such as a box against a wall, and scan again, or give an initial pose at start.
 
-This places a virtual robot at 30 random positions in your map and runs the global search. Example:
-
-```
-global search from 15 places: 13 correct, 2 refused, 0 WRONG; 0.08 s each on this computer
-error of the correct ones: median 0.7 cm, max 2.0 cm
-OK for the automatic start.
-```
-
-| Result | Meaning |
-|---|---|
-| `correct` | the robot would find itself |
-| `refused ... looks like (x, y, heading)` | two places look the same. The localizer waits there; drive on or give an initial pose |
-| `WRONG` | it would start at a wrong place. Always give an initial pose in this map |
-| `NOT USABLE` | no walls or no free space: check the thresholds and the picture |
-
-If many positions are refused, your room is too symmetric. Put one large object in it, such as a box against a wall,
-and scan again. This test uses perfect walls, so the real room is always harder.
+Also check in the `.yaml` that the third number of `origin` is 0. The localizer ignores that rotation.
 
 ## When to make a new map
 
