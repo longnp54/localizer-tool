@@ -360,6 +360,10 @@ The localizer does not publish a `map -> odom` transform. If one of your program
 On the laptop. Every robot runs its own localizer (Part 2), all with the same map.
 
 ```bash
+sudo apt install ros-jazzy-rviz2 ros-jazzy-nav2-map-server ros-jazzy-nav2-lifecycle-manager   # once, laptop only
+```
+
+```bash
 ros2 launch tb4_localizer view.launch.py map_yaml:=<MAP_YAML>                        # robot1 ... robot5
 ros2 launch tb4_localizer view.launch.py map_yaml:=<MAP_YAML> robots:=robot1,robot3  # only some of them
 ```
