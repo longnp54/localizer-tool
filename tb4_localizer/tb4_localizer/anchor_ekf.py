@@ -1,7 +1,7 @@
 """Anchor EKF: one robot's pose from wheel odometry + delayed scan-to-map fixes. Pure numpy, no ROS
 (localizer_node.py wraps it, test/ checks it).
 
-Follows TS-AKF (github longnp54/turtlebot4_gazebo, README §2-3); theory: docs/01_theory.md §5:
+Follows TS-AKF (github longnp54/turtlebot4_gazebo, README §2-3); theory: README.md Part 5 §5:
   * event driven on the hardware timestamps (dt = t_k - t_{k-1});
   * odometry = control input, Q = dt Q_base + a part per metre driven (~2-3 %, ~0.2 deg/m on the robots);
   * Q_theta adapts to wheel slip from the odometry/gyro yaw-rate gap (§2.8);

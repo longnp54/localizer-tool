@@ -1,11 +1,12 @@
 # tb4_localizer localizer (runs on each robot). Per-robot values (map_yaml, range_correction)
-# come from the launch arguments. Explained in docs/04_tuning_troubleshooting.md.
+# come from the launch arguments. Explained in README.md, Part 4.
 /**:
   ros__parameters:
     scan_step: 4            # use every 4th beam (~270 of 1080) for ICP
+    scan_time_offset: -0.08 # s; TurtleBot 4: scan stamps are ~80 ms later than the matching odometry (0 = trust stamps)
     ekf:
-      sigma_xy: 0.05        # m, lidar fix noise at confidence c = 1 (R = sigma^2 / c^2, TS-AKF §2.4)
-      sigma_th_deg: 1.5
+      sigma_xy: 0.02        # m, lidar fix noise at confidence c = 1 (R = sigma^2 / c^2, TS-AKF §2.4)
+      sigma_th_deg: 0.6
       c_min: 0.3            # skip fixes below this scan-to-map confidence
       rate_xy: 0.02         # m/s, max correction speed of the published pose (controller sees no jumps)
       rate_th_deg: 0.5      # deg/s

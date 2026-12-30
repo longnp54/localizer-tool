@@ -2,7 +2,7 @@
 field once (exact Euclidean distance transform, Felzenszwalb-Huttenlocher 1D passes, with the nearest
 wall cell of every cell), score a scan against it and refine a pose by point-to-point ICP.
 
-Walls = occupied cells touching free space; `share` = scan points within 10 cm of a wall. Theory: docs/01_theory.md §3-4.
+Walls = occupied cells touching free space; `share` = scan points within 10 cm of a wall. Theory: README.md Part 5 §3-4.
 """
 import math
 import os

@@ -54,6 +54,7 @@ class Localizer(Node):
         p('laser_offset', [-0.04, 0.0, math.pi / 2])   # TB4 standard; replaced by tf_static if seen
         p('base_frame', 'base_link')
         p('scan_step', 4)
+        p('scan_time_offset', 0.0)                     # s, added to the scan stamp to get its time in odometry time
         p('initial_pose', [0.0])                       # [x, y, yaw] in the map, or [0] = global search
         p('ekf.sigma_xy', 0.05)
         p('ekf.sigma_th_deg', 1.5)
@@ -77,6 +78,7 @@ class Localizer(Node):
         self.offset = np.array([float(v) for v in g('laser_offset')])
         self.base = g('base_frame')
         self.step = int(g('scan_step'))
+        self.t_off = float(g('scan_time_offset'))
         self.ekf = AnchorEKF(sigma_xy=g('ekf.sigma_xy'), sigma_th=math.radians(g('ekf.sigma_th_deg')),
                              c_min=g('ekf.c_min'), rate_xy=g('ekf.rate_xy'),
                              rate_th=math.radians(g('ekf.rate_th_deg')))
@@ -153,7 +155,7 @@ class Localizer(Node):
         if self.result is not None:
             self.apply_global(*self.result)
             self.result = None
-        t = stamp_s(msg.header.stamp)
+        t = stamp_s(msg.header.stamp) + self.t_off
         o = self.ekf.odom_at(t)
         if o is None or (not self.ekf.ready and (self.glob is None or len(self.init_pose) == 3)):
             return

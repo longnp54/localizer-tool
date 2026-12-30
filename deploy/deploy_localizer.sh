@@ -37,7 +37,7 @@ INIT="[]"
 SSH_OPTS=(-o ConnectTimeout=5)
 REMOTE="ubuntu@${ROBOT_IP}"
 
-[[ -f "$MAP_YAML" ]] || { echo "[ERROR] no map $MAP_YAML: build your own first (docs/02_mapping.md)"; exit 1; }
+[[ -f "$MAP_YAML" ]] || { echo "[ERROR] no map $MAP_YAML: build your own first (README.md, Part 1)"; exit 1; }
 MAP="$(basename "$MAP_YAML")"
 PGM="$(dirname "$MAP_YAML")/$(sed -n 's/^image:[[:space:]]*//p' "$MAP_YAML")"
 [[ -f "$PGM" ]] || { echo "[ERROR] the image named in $MAP_YAML is not next to it: $PGM"; exit 1; }

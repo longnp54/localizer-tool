@@ -4,7 +4,7 @@ __pycache__/
 build/
 install/
 log/
-# maps are not part of this repository: everybody builds their own (docs/02_mapping.md)
+# maps are not part of this repository: everybody builds their own (README.md, Part 1)
 *.pgm
 *.posegraph
 *.data

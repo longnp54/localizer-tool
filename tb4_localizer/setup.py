@@ -14,5 +14,6 @@ setup(
     maintainer='TurtleBot user', maintainer_email='user@example.com',
     description='On-robot localizer: odometry + scan-to-map ICP + anchor EKF -> /<ns>/pose',
     license='Apache-2.0',
-    entry_points={'console_scripts': ['localizer = tb4_localizer.localizer_node:main']},
+    entry_points={'console_scripts': ['localizer = tb4_localizer.localizer_node:main',
+                                      'viewer = tb4_localizer.viewer:main']},
 )

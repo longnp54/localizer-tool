@@ -1,4 +1,4 @@
-"""Draw the figures of docs/01_theory.md from the real code on a synthetic room (needs matplotlib).
+"""Draw the figures of README.md, Part 5 from the real code on a synthetic room (needs matplotlib).
 
   cd localizer-tool && PYTHONPATH=tb4_localizer:tb4_localizer/test python3 docs/figures/make_figures.py
 """
