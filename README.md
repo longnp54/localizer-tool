@@ -26,6 +26,7 @@ flowchart LR
 ## Contents
 
 - [Quick start](#quick-start)
+- [New computer: from zero to robots on the map](#new-computer-from-zero-to-robots-on-the-map)
 - [Part 1. Build your own map](#part-1-build-your-own-map)
 - [Part 2. Install and run](#part-2-install-and-run)
 - [Part 3. Watch five robots in RViz](#part-3-watch-five-robots-in-rviz)
@@ -58,6 +59,33 @@ ros2 launch tb4_localizer view.launch.py map_yaml:=<MAP_YAML> robots:=robot1
 ```
 
 It works when the log says `global search (start, ...) ... -> accepted` and the coloured scan lies on the walls.
+
+## New computer: from zero to robots on the map
+
+Do the steps in this order. Check the result of each one before the next.
+
+| Step | Do | Result you must see |
+|---|---|---|
+| 1 | Install ROS 2 Jazzy on Ubuntu 24.04 | `ros2 --help` works |
+| 2 | Set up the laptop to robot network (below) | `ros2 topic hz /robot1/scan` prints a rate |
+| 3 | Clone and build this repository (Quick start) | tests pass |
+| 4 | Scan your own map (Part 1) | tape measurements agree |
+| 5 | Install the localizer on each robot (Part 2, section 5) | `localizer processes: 1` |
+| 6 | Watch the robots (Part 3) | coloured scans on the black walls |
+
+### Laptop to robot network
+
+The localizer runs on the robot, so it works without any laptop. The laptop needs the network only to install it, to
+watch it and to use the pose. With the TurtleBot 4 robots of our lab the topics travel over Zenoh; follow *Phase 1* of
+<https://github.com/longnp54/turtlebot4_zenoh_setup> on the new computer, then keep one terminal running:
+
+```bash
+tb                      # all robots in the list of turtlebot4_zenoh_setup/laptop/tb_all.sh
+tb robot1 robot3        # or only some of them
+```
+
+In every other terminal `ros2 topic list` must now show `/robot1/scan`, `/robot1/odom`, ... Robots set up in another way
+(one ROS domain over Wi-Fi) need no bridge.
 
 ## Part 1. Build your own map
 
@@ -384,6 +412,21 @@ localizer_viewer:
       robot1: [0.0, 1.0, 0.0]
       robot2: [0.0, 1.0, 0.0]
 ```
+
+### A robot does not appear
+
+A robot is drawn only when it has a position. Look at its log: `ssh ubuntu@<ROBOT_IP> tail -5 tb4_localizer.log`.
+
+| The log says | Meaning | What to do |
+|---|---|---|
+| `refused`, `rival` is a number close to `score` | two places in the room look the same from here | give the pose: *2D Pose Estimate* button of that robot, or drive it to a place with more detail |
+| `refused`, `on-wall` below 70 % | the map or the lidar is wrong | Part 1, sections 1 and 5 |
+| only `searching the map` | no `scan` or no `odom`; a docked TurtleBot 4 stops its lidar | undock; `ros2 topic hz` |
+| `accepted` or `pose (...)` | the localizer is fine | the laptop does not receive it: is `tb` running? |
+| no log file | the localizer is not installed | Part 2, section 5 |
+
+This is common when several robots stand near the end wall of a long room. It is the intended behaviour: the localizer
+waits and does not guess. After one *2D Pose Estimate* (within about 20 cm and 5 degrees) it follows the robot.
 
 ### The map looks shifted or tilted
 
