@@ -227,6 +227,13 @@ Measured on TurtleBot 4 robots in our lab. Your room and lidar will give other n
 - **The map must be true.** An error in the map becomes an error in the pose.
 - **Long plain corridors.** Nothing in the scan tells the robot how far along it is. Along the corridor, trust only
   the odometry there. The confidence $c$ does **not** show this problem, because all points are still on walls.
+- **The default noise is deliberately large.** $\sigma_{xy} = 5$ cm and $\sigma_\theta = 1.5$ deg are well above the scatter of the
+  ICP fixes on our recordings, so NIS stays far below its expected value (the median was about 0.002, a tuned filter
+  gives about 2.4). The pose is still good, but do not read the published covariance as the real accuracy, and the NIS
+  gate only catches large errors.
+- **Scan and odometry time stamps.** On our TurtleBot 4 robots the two differ by about 90 ms. The localizer does not
+  correct this; it shows only while turning, as a few tenths of a degree.
+- **No scan de-skewing.** The points of one scan are treated as taken at the same moment.
 - **Large changes.** Moved cabinets or a crowd reduce `on-wall`. If more than about a third of the scan is not on
   the map, scan the room again.
 

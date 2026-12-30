@@ -17,7 +17,7 @@ pose (3.694, 10.184, 77.6 deg) | c 0.95 eps 2.4 cm on-wall 88% | fixes 188 gated
 | `gated` | rejected by the NIS test | 0 or a few | grows all the time |
 | `skipped` | confidence too low, or scan time outside the odometry history | 0 or a few | grows all the time |
 | `icp-fail` | ICP ran away or had too few points | 0 or a few | grows all the time |
-| `NIS<95%` | share of fixes inside the 95 % limit | 95 to 100 % | clearly lower |
+| `NIS<95%` | share of fixes inside the 95 % limit | near 95 % for a tuned filter; with the defaults expect 100 % (see [theory](01_theory.md), section 8) | clearly below 95 % |
 
 ## 2. Problems
 
