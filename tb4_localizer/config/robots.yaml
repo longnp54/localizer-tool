@@ -1,0 +1,13 @@
+# Lidar range correction of each robot: true range = a + b r + c r^2, written [a, b, c].
+# The only place for these numbers: view.launch.py and deploy/deploy_localizer.sh both read this file.
+# They belong to the lidars of OUR five robots (measured 2026-12-17; robot4 is not measured yet). For another robot,
+# or after changing a lidar, measure again (README, Part 1, section 1); [0.0, 1.0, 0.0] = no correction.
+# After a change: colcon build on the laptop, and deploy that robot again.
+localizer_viewer:
+  ros__parameters:
+    range_correction:
+      robot1: [0.0, 0.9887, -0.00824]
+      robot2: [0.0, 0.9942, 0.00114]
+      robot3: [0.0, 0.9934, -0.00723]
+      robot4: [0.0, 1.0, 0.0]
+      robot5: [0.0, 0.9816, -0.00962]

@@ -15,7 +15,7 @@ set -euo pipefail
 #   Arg 1 = robot IP, Arg 2 = namespace, Arg 3 = your map (.yaml, with its .pgm next to it)
 #   Args 4-6 (optional) = initial pose x y yaw[rad] in the map, for this start only. Without them the robot finds
 #   itself from its scan; if the place is ambiguous it waits for /<ns>/initialpose.
-#   RC (environment, optional) = lidar range correction "[a, b, c]" of this robot, default "[0.0, 1.0, 0.0]"
+#   The lidar range correction comes from tb4_localizer/config/robots.yaml; RC="[a, b, c]" in front overrides it.
 # Example:
 #   ./deploy_localizer.sh --install ROBOT_IP /robot1 ~/maps/my_room.yaml          # first time
 #   ./deploy_localizer.sh ROBOT_IP /robot1 ~/maps/my_room.yaml
@@ -31,7 +31,14 @@ PKG="$SCRIPT_DIR/../tb4_localizer"
 ROBOT_IP="$1"
 NS="${2#/}"
 MAP_YAML="$3"
-RC="${RC:-[0.0, 1.0, 0.0]}"
+if [[ -z "${RC:-}" ]]; then
+  RC=$(python3 - "$PKG/config/robots.yaml" "$NS" <<'PY'
+import sys, yaml
+table = yaml.safe_load(open(sys.argv[1]))['localizer_viewer']['ros__parameters']['range_correction']
+print([float(v) for v in table.get(sys.argv[2], [0.0, 1.0, 0.0])])
+PY
+)
+fi
 INIT="[]"
 [[ $# -eq 6 ]] && INIT="[$4, $5, $6]"
 SSH_OPTS=(-o ConnectTimeout=5)

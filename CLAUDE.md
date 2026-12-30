@@ -37,6 +37,8 @@ ssh ubuntu@<ROBOT_IP> tail -20 tb4_localizer.log                  # read this be
 
 - The robot is drawn only after it has a position. `refused ... rival <number>` in the log means the room looks the same
   in two places: use *2D Pose Estimate*, do not lower `global.rival` or `global.min_share` to force a start.
+- Lidar corrections live only in `tb4_localizer/config/robots.yaml` (values of the lab's five robots; ask before reusing them
+  for other robots).
 - A map copied to the robot is not updated by itself: after changing the map, deploy again, and give the viewer the same file.
 - Far walls not fitting for one robot usually means a lidar range error (README Part 1, section 1).
 - The filter (`anchor_ekf.py`), the matching (`map_match.py`) and the global search (`global_match.py`) are plain numpy

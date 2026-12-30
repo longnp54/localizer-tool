@@ -333,11 +333,14 @@ cd ~/localizer_ws/src/localizer-tool/deploy
 ./deploy_localizer.sh <ROBOT_IP> /robot1 <MAP_YAML>                # later: new code or a new map
 ```
 
-With a lidar correction and a known starting pose (x, y in m, yaw in rad):
+With a known starting pose (x, y in m, yaw in rad), only if the robot stands exactly there:
 
 ```bash
-RC="[0.0, 0.9943, -0.0043]" ./deploy_localizer.sh <ROBOT_IP> /robot1 <MAP_YAML> 2.4 1.9 -1.53
+./deploy_localizer.sh <ROBOT_IP> /robot1 <MAP_YAML> 2.4 1.9 -1.53
 ```
+
+The lidar correction is taken from `tb4_localizer/config/robots.yaml`; when you start the localizer by hand, pass it as
+`range_correction:="[a, b, c]"`.
 
 The script copies the package and **your** map to the robot, builds there, writes the settings and starts the service. At
 the end it must say `localizer processes: 1`.
@@ -402,16 +405,9 @@ is not drawn. **The localization is good when the coloured points lie on the bla
 The toolbar has one *2D Pose Estimate* button per robot, from left to right in the order of `robots`. Click where
 that robot really is and drag in its heading.
 
-If a robot needs a lidar range correction (Part 1, section 1), tell the viewer too, or its points are drawn without
-it: save this as `viewer.yaml` and add `params:=<path>/viewer.yaml`.
-
-```yaml
-localizer_viewer:
-  ros__parameters:
-    range_correction:
-      robot1: [0.0, 1.0, 0.0]
-      robot2: [0.0, 1.0, 0.0]
-```
+The lidar range correction of every robot is in `tb4_localizer/config/robots.yaml`. The viewer and the deploy script both
+read it, so change a number only there, then build again and deploy that robot again. The numbers in the file belong to
+the five robots of our lab.
 
 ### A robot does not appear
 
@@ -769,6 +765,7 @@ tb4_localizer/             the ROS 2 package
     localizer_node.py      the ROS node that connects the three
     viewer.py              draws up to five robots for RViz
   config/localizer.yaml    parameters
+  config/robots.yaml       lidar range correction of each robot
   launch/                  localizer.launch.py, view.launch.py
   test/                    cd tb4_localizer && python3 -m pytest test
 deploy/                    deploy script and the service that starts it at boot

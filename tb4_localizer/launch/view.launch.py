@@ -1,7 +1,7 @@
 """Laptop: your map + RViz with up to five robots. Every robot must run its own localizer.
 
   ros2 launch tb4_localizer view.launch.py map_yaml:=<MAP_YAML>
-  ros2 launch tb4_localizer view.launch.py map_yaml:=<MAP_YAML> robots:=robot1,robot2 params:=<viewer.yaml>
+  ros2 launch tb4_localizer view.launch.py map_yaml:=<MAP_YAML> robots:=robot1,robot2
 
 The five "2D Pose Estimate" buttons in the RViz toolbar belong, from left to right, to the robots in the order
 of `robots`.
@@ -10,6 +10,7 @@ import os
 import tempfile
 
 import yaml
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
@@ -69,7 +70,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('map_yaml', description='the same map the localizers use'),
         DeclareLaunchArgument('robots', default_value='robot1,robot2,robot3,robot4,robot5'),
-        DeclareLaunchArgument('params', default_value='',
-                              description='optional yaml with range_correction.<ns> of the robots'),
+        DeclareLaunchArgument('params', default_value=os.path.join(
+                                  get_package_share_directory('tb4_localizer'), 'config', 'robots.yaml'),
+                              description='yaml with range_correction.<ns> of the robots'),
         OpaqueFunction(function=nodes),
     ])
