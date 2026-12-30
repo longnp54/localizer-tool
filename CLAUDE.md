@@ -18,7 +18,7 @@ first one shows its scan on the walls in the viewer.
 ## Commands
 
 ```bash
-colcon build --packages-select tb4_localizer                      # in the colcon workspace, then source install/setup.bash
+colcon build --packages-select tb4_localizer                      # in this folder (no separate workspace), then source install/setup.bash
 cd tb4_localizer && python3 -m pytest test                        # no robot needed
 deploy/deploy_localizer.sh [--install] <ROBOT_IP> /robot1 <MAP_YAML>   # --install asks the sudo password: the student types it
 ros2 launch tb4_localizer view.launch.py map_yaml:=<MAP_YAML>     # up to five robots

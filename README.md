@@ -47,9 +47,8 @@ Text in angle brackets is yours to fill in (replace the brackets too):
 Ubuntu 24.04, ROS 2 Jazzy, a robot that is already publishing, and your map (Part 1).
 
 ```bash
-mkdir -p ~/localizer_ws/src && cd ~/localizer_ws/src
 git clone https://github.com/longnp54/localizer-tool.git
-cd ~/localizer_ws && source /opt/ros/jazzy/setup.bash
+cd localizer-tool && source /opt/ros/jazzy/setup.bash
 colcon build --packages-select tb4_localizer && source install/setup.bash
 
 # terminal 1: the localizer of one robot
@@ -262,12 +261,11 @@ ros2 topic hz /robot1/scan
 
 ```bash
 sudo apt install python3-numpy python3-pytest python3-colcon-common-extensions
-mkdir -p ~/localizer_ws/src && cd ~/localizer_ws/src
 git clone https://github.com/longnp54/localizer-tool.git
-cd ~/localizer_ws && source /opt/ros/jazzy/setup.bash
+cd localizer-tool && source /opt/ros/jazzy/setup.bash
 colcon build --packages-select tb4_localizer
 source install/setup.bash                      # in every new terminal
-cd src/localizer-tool/tb4_localizer && python3 -m pytest test      # all tests must pass
+cd tb4_localizer && python3 -m pytest test      # all tests must pass
 ```
 
 ### 3. First run, on your laptop
@@ -328,7 +326,7 @@ Do section 3 first, stop the copy on the laptop, then (replace `<ROBOT_IP>`):
 
 ```bash
 ssh-copy-id ubuntu@<ROBOT_IP>            # once, so that the script can log in without a password
-cd ~/localizer_ws/src/localizer-tool/deploy
+cd deploy                              # in the localizer-tool folder
 ./deploy_localizer.sh --install <ROBOT_IP> /robot1 <MAP_YAML>      # first time, asks the sudo password
 ./deploy_localizer.sh <ROBOT_IP> /robot1 <MAP_YAML>                # later: new code or a new map
 ```
